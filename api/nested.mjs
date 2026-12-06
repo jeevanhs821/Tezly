@@ -16,7 +16,7 @@ export function createNestedApiHandler(options = {}) {
       return;
     }
 
-    const route = url.searchParams.get("__path");
+    const route = url.searchParams.get("__path")?.replace(/\/+$/, "");
     if (!route || !/^[a-z0-9-]+(?:\/[a-z0-9-]+)*$/i.test(route)) {
       res.writeHead(404, { "content-type": "application/json; charset=utf-8" });
       res.end(JSON.stringify({ error: { code: "not_found", message: "API route not found." } }));

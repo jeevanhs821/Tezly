@@ -46,6 +46,7 @@ test("Vercel config selects static output while API source stays outside it", as
   assert.equal(config.framework, null);
   assert.equal(config.buildCommand, "npm run build:vercel");
   assert.equal(config.outputDirectory, "dist");
+  assert.ok(config.rewrites.some((rule) => rule.source === "/api/:group/:segment" && rule.destination === "/api/nested?__path=:group/:segment"));
   assert.ok(config.rewrites.some((rule) => rule.source === "/api/:group/:segment/:path*" && rule.destination === "/api/nested?__path=:group/:segment/:path*"));
   const apiFunction = await readFile(new URL("./api/[...path].mjs", import.meta.url), "utf8");
   assert.ok(apiFunction.includes("createApi"));
@@ -68,6 +69,8 @@ test("nested Vercel API adapter dispatches auth routes and rejects malformed rou
   assert.equal(upstreamCalls, 0);
   const malformed = await fetch(`${base}/api/nested?__path=..%2Fapi.mjs`);
   assert.equal(malformed.status, 404);
+  const trailingSlash = await fetch(`${base}/api/nested?__path=auth%2Fsession%2F`);
+  assert.equal(trailingSlash.status, 200);
 });
 
 test("API same-origin checks respect Vercel HTTPS forwarding and reject foreign origins", async () => {

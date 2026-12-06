@@ -5,6 +5,10 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
+      "source": "/api/:group/:segment",
+      "destination": "/api/nested?__path=:group/:segment"
+    },
+    {
       "source": "/api/:group/:segment/:path*",
       "destination": "/api/nested?__path=:group/:segment/:path*"
     }
