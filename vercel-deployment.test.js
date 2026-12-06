@@ -46,7 +46,7 @@ test("Vercel config selects static output while API source stays outside it", as
   assert.equal(config.framework, null);
   assert.equal(config.buildCommand, "npm run build:vercel");
   assert.equal(config.outputDirectory, "dist");
-  assert.ok(config.rewrites.some((rule) => rule.source === "/api/:group/:path*" && rule.destination === "/api/nested?__path=:group/:path*"));
+  assert.ok(config.rewrites.some((rule) => rule.source === "/api/:group/:segment/:path*" && rule.destination === "/api/nested?__path=:group/:segment/:path*"));
   const apiFunction = await readFile(new URL("./api/[...path].mjs", import.meta.url), "utf8");
   assert.ok(apiFunction.includes("createApi"));
   assert.match(apiFunction, /bodyParser:\s*false/);
