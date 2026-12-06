@@ -1,0 +1,11 @@
+{
+  "name": "tezly-recreated",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node server.mjs",
+    "inventory:cleanup": "node scripts/release-abandoned-orders.mjs",
+    "test": "node --test --test-isolation=none"
+  }
+}

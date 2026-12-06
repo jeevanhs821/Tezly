@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0c831f"><title>Tezly · Groceries in minutes</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="top-strip"><span>⚡ Fresh picks. Fast delivery.</span><span>Demo experience · Hyderabad</span></div>
+  <header class="header">
+    <a class="brand" href="#home" aria-label="Tezly home"><span class="brand-mark">t</span><span>tezly<span class="brand-dot">.</span></span></a>
+    <button class="location-button" id="location-open"><span class="pin">⌖</span><span><b id="location-title">Choose your location</b><small id="location-subtitle">See what’s available near you</small></span><span class="chevron">⌄</span></button>
+    <label class="search-box"><span>⌕</span><input id="search-input" type="search" placeholder="Search for atta, dal, coke and more" autocomplete="off"><kbd>⌘ K</kbd></label>
+    <div class="header-actions"><button class="plain-action" id="account-open"><span class="action-icon">♙</span><span id="account-label">Login</span></button><button class="cart-action" id="cart-open"><span>▣</span><span>My Cart</span><i id="cart-count">0</i></button></div>
+  </header>
+  <main id="main">
+    <section class="welcome-row" id="home"><div><div class="eyebrow"><span class="live-dot"></span> YOUR EVERYDAY STORE, REIMAGINED</div><h1>Good things,<br><em>right on time.</em></h1><p class="welcome-copy">The little things you need, delivered with a little more delight.</p><button class="primary-button" id="hero-shop">Explore today’s picks <span>→</span></button></div><div class="hero-art" aria-label="Fresh groceries illustration"><div class="sun"></div><div class="hero-bag">🛍️</div><span class="float fruit">🍊</span><span class="float leaf">🥬</span><span class="float bread">🥖</span><div class="art-note"><b>Fresh finds</b><small>picked for you</small></div></div></section>
+    <section class="perks" aria-label="Delivery benefits"><div><span class="perk-icon mint">◷</span><span><b id="eta-label">Quick delivery</b><small>from your nearest store</small></span></div><div><span class="perk-icon peach">✿</span><span><b>Goodness guaranteed</b><small>quality you can count on</small></span></div><div><span class="perk-icon lilac">♡</span><span><b>Little joys, daily</b><small>offers worth smiling about</small></span></div></section>
+    <div class="section-heading"><div><div class="eyebrow">A LITTLE SOMETHING FOR EVERY CRAVING</div><h2>Shop by category</h2></div><button class="text-button" data-view="all">See everything <span>→</span></button></div>
+    <section class="categories" id="categories" aria-label="Product categories"></section>
+    <section class="campaign"><div><span class="campaign-kicker">THE EVERYDAY EDIT · 01</span><h2>Small rituals.<br>Big comfort.</h2><p>Thoughtful pantry staples for the days that need an extra bit of care.</p><button class="dark-button" data-category="Pantry">Shop pantry picks <span>→</span></button></div><div class="campaign-art"><span>☕</span><span>🍯</span><span>🍞</span><div>slow mornings<br>start here</div></div></section>
+    <section class="section-heading products-heading"><div><div class="eyebrow" id="product-kicker">THE GOOD STUFF, RIGHT THIS WAY</div><h2 id="product-title">Today’s little joys</h2></div><div class="sort-wrap"><span>Sort by</span><select id="sort-select" aria-label="Sort products"><option value="featured">Featured</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option></select></div></section>
+    <div class="active-filters" id="active-filters"></div><section class="product-grid" id="product-grid" aria-live="polite"></section>
+    <section class="assistant-banner"><div class="assistant-spark">✳</div><div><span class="eyebrow">A SHOPPING BUDDY WITH GOOD TASTE</span><h2>Tell us what sounds good.</h2><p>From weeknight dinners to “what’s in my cart?”, we’re here to help.</p></div><button class="assistant-open" id="assistant-open">Chat with Tezly <span>↗</span></button></section>
+    <section class="bottom-note"><span>Made for the everyday.</span><b>With a little extra care <i>✳</i></b></section>
+    <p class="bottom-note"><a href="/admin.html">Store operations</a></p>
+  </main>
+  <nav class="mobile-nav" aria-label="Main navigation"><button class="selected" data-nav="home"><span>⌂</span>Home</button><button data-nav="search"><span>⌕</span>Search</button><button id="mobile-cart"><span>▣</span>Cart</button><button data-nav="orders"><span>▤</span>Orders</button></nav>
+  <div id="overlay-root"></div><div id="toast" class="toast" role="status"></div>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
