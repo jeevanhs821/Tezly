@@ -58,14 +58,19 @@ async function readBody(req) {
   try { const value = JSON.parse(Buffer.concat(chunks).toString("utf8")); if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error(); return value; }
   catch { throw new ServiceError("Request body must be a JSON object.", 400, "invalid_json"); }
 }
+function requestOrigin(req, env) {
+  if (env.APP_ORIGIN) return new URL(env.APP_ORIGIN).origin;
+  const forwardedProto = String(req.headers["x-forwarded-proto"] ?? "").split(",")[0].trim().toLowerCase();
+  const protocol = forwardedProto === "https" || forwardedProto === "http" ? forwardedProto : "http";
+  return new URL(`${protocol}://${req.headers.host || "127.0.0.1"}`).origin;
+}
 function sameOrigin(req, env) {
   const origin = req.headers.origin;
   const fetchSite = req.headers["sec-fetch-site"];
   if (fetchSite && !["same-origin", "same-site", "none"].includes(fetchSite)) return false;
   if (!origin) return true;
   try {
-    const expected = new URL(env.APP_ORIGIN || `http://${req.headers.host || "127.0.0.1"}`);
-    return new URL(origin).origin === expected.origin;
+    return new URL(origin).origin === requestOrigin(req, env);
   } catch { return false; }
 }
 function money(paise) { return Number(paise || 0) / 100; }
@@ -399,7 +404,7 @@ export function createApi({ env = process.env, fetchImpl = fetch, demoMode = tru
           if(failed!==true) throw new ServiceError("Payment state changed while retrying; reload the order.",409,"payment_state_conflict");
           continue;
         }
-        const origin=new URL(env.APP_ORIGIN||`http://${req.headers.host||"127.0.0.1"}`).origin;
+        const origin=requestOrigin(req,env);
         const expiresAt=Math.floor(Date.parse(payment.expires_at)/1000);
         const form=new URLSearchParams({mode:"payment","client_reference_id":String(orderId),customer_email:session.user.email,
           success_url:`${origin}/?payment_return=1&order_id=${orderId}`,cancel_url:`${origin}/?payment_cancelled=1&order_id=${orderId}`,
