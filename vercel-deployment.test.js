@@ -1,10 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createServer } from "node:http";
 import { mkdtemp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { buildStaticSite } from "./scripts/build-vercel.mjs";
 import { createApi } from "./api.mjs";
+import { createNestedApiHandler } from "./api/nested.mjs";
 
 test("Vercel static build includes storefront files and excludes private project files", async (t) => {
   const root = await mkdtemp(join(tmpdir(), "tezly-vercel-test-"));
@@ -44,9 +46,28 @@ test("Vercel config selects static output while API source stays outside it", as
   assert.equal(config.framework, null);
   assert.equal(config.buildCommand, "npm run build:vercel");
   assert.equal(config.outputDirectory, "dist");
+  assert.ok(config.rewrites.some((rule) => rule.source === "/api/:group/:path*" && rule.destination === "/api/nested?__path=:group/:path*"));
   const apiFunction = await readFile(new URL("./api/[...path].mjs", import.meta.url), "utf8");
   assert.ok(apiFunction.includes("createApi"));
   assert.match(apiFunction, /bodyParser:\s*false/);
+});
+
+test("nested Vercel API adapter dispatches auth routes and rejects malformed route forwarding", async (t) => {
+  let upstreamCalls = 0;
+  const handler = createNestedApiHandler({
+    env: { SUPABASE_URL: "https://demo.supabase.co", SUPABASE_ANON_KEY: "public-anon" },
+    fetchImpl: async () => { upstreamCalls++; return Response.json({}); },
+  });
+  const server = createServer((req, res) => handler(req, res));
+  await new Promise((resolve, reject) => { server.once("error", reject); server.listen(0, "127.0.0.1", resolve); });
+  t.after(() => new Promise((resolve) => server.close(resolve)));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const session = await fetch(`${base}/api/nested?__path=auth%2Fsession`);
+  assert.equal(session.status, 200);
+  assert.deepEqual(await session.json(), { user: null });
+  assert.equal(upstreamCalls, 0);
+  const malformed = await fetch(`${base}/api/nested?__path=..%2Fapi.mjs`);
+  assert.equal(malformed.status, 404);
 });
 
 test("API same-origin checks respect Vercel HTTPS forwarding and reject foreign origins", async () => {

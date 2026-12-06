@@ -3,6 +3,12 @@
   "framework": null,
   "buildCommand": "npm run build:vercel",
   "outputDirectory": "dist",
+  "rewrites": [
+    {
+      "source": "/api/:group/:path*",
+      "destination": "/api/nested?__path=:group/:path*"
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",
