@@ -1,7 +1,7 @@
-import { categories as demoCategories, locations, products as demoProducts } from "/data.js";
-import { canCancel, createSession, priceCart, refundDecision, resolveLocation, rules, searchProducts, simulateOrder } from "/services.js";
-import { createCheckoutSubmission } from "/checkout-flow.mjs";
-import { escapeHtml as esc } from "/safe-html.mjs";
+import { categories as demoCategories, locations, products as demoProducts } from "./data.js";
+import { canCancel, createSession, priceCart, refundDecision, resolveLocation, rules, searchProducts, simulateOrder } from "./services.js";
+import { createCheckoutSubmission } from "./checkout-flow.mjs";
+import { escapeHtml as esc } from "./safe-html.mjs";
 
 const KEY = "tezly-recreated-demo-v1";
 const state = loadState();
