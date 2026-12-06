@@ -41,6 +41,26 @@ test("checkout cannot create a duplicate order from the history-refresh failure 
   assert.equal(createCalls,2);
 });
 
+test("checkout UI does not offer local demo payments or create browser-only orders", async () => {
+  const app = await readFile(new URL("./app.js", import.meta.url), "utf8");
+  const checkout = app.slice(app.indexOf("function showCheckout()"), app.indexOf("async function showRemoteCheckout()"));
+  const remote = app.slice(app.indexOf("async function showRemoteCheckout()"), app.indexOf("function getOrderStatus"));
+  const submit = app.slice(app.indexOf("async function placeOrder()"), app.indexOf("function sendSupportMessage"));
+  assert.match(checkout, /if \(!backendActive\)[\s\S]*Secure checkout is temporarily unavailable/);
+  assert.match(checkout, /if \(!backendUser\)[\s\S]*showLogin\("checkout"\)/);
+  assert.match(checkout, /showRemoteCheckout\(\)/);
+  assert.doesNotMatch(checkout, /UPI|Netbanking|Place demo order|Payment is simulated|payment-decline/);
+  assert.match(remote, /paymentProvider === "stripe_test" \? \["stripe_test", "cod"\] : \["cod"\]/);
+  assert.match(remote, /Secure online payment/);
+  assert.match(remote, /Cash on delivery/);
+  assert.match(remote, /savedAddresses\.filter\(\(a\) => a\.storeId === Number\(state\.location\.storeId\)\)/);
+  assert.match(remote, /!currentAddress \? "disabled"/);
+  assert.match(submit, /apiRequest\("\/api\/checkout"/);
+  assert.match(submit, /apiRequest\("\/api\/payments\/checkout-session"/);
+  assert.doesNotMatch(submit, /createSession\(|state\.orders\.push\(|Place demo order/);
+  assert.match(submit, /selectedAddress\.storeId\) !== Number\(state\.location\?\.storeId\)/);
+});
+
 test("Supabase config rejects remote insecure URLs and never exposes server-only keys", () => {
   assert.equal(readSupabaseConfig({ SUPABASE_URL: "", SUPABASE_ANON_KEY: "" }), null);
   assert.throws(() => readSupabaseConfig({ SUPABASE_URL: "http://example.com", SUPABASE_ANON_KEY: "x" }), /HTTPS/);
@@ -225,6 +245,39 @@ test("checkout validates server inputs and sends no client price to the database
   assert.equal(rpc.body.p_tip_paise,2000);
   assert.equal("price" in rpc.body,false);
   assert.equal(rpc.headers.authorization,"Bearer jwt-access-test");
+});
+
+test("Stripe checkout flow creates pending order, starts test Checkout, then confirms via signed webhook", async (t) => {
+  const env={...configured,STRIPE_SECRET_KEY:"sk_test_fake",STRIPE_WEBHOOK_SECRET:"whsec_fake"};
+  const paymentSessionId="5bf4d1c0-3982-4e4a-9b38-618ab3c67a01";
+  const seen=[];
+  const base=await listen(t,{env,fetchImpl:async(url,options)=>{
+    const target=String(url); seen.push({target,options});
+    if(target.endsWith("/auth/v1/user")) return Response.json({id:"u-1",email:"shopper@example.test"});
+    if(target.includes("/rpc/checkout_order")) return Response.json({order_id:88,status:"pending_payment"});
+    if(target.includes("/rpc/prepare_payment_session")) return Response.json({id:paymentSessionId,amount:99,expires_at:new Date(Date.now()+25*60_000).toISOString(),provider_session_id:null,needs_expiration:false});
+    if(target==="https://api.stripe.com/v1/checkout/sessions") return Response.json({id:"cs_test_restore",url:"https://checkout.stripe.com/c/pay/cs_test_restore",livemode:false});
+    if(target.includes("/rpc/attach_payment_provider_session")) return Response.json(true);
+    if(target.includes("/rest/v1/payment_sessions?")) return Response.json([{id:paymentSessionId,order_id:88,amount:99,status:"open",provider_session_id:"cs_test_restore"}]);
+    if(target.includes("/rpc/process_payment_session_event")) return Response.json({applied:true,status:"paid"});
+    return Response.json({});
+  }});
+  const headers={cookie:"tezly_access=jwt-access-test","content-type":"application/json",origin:"http://127.0.0.1"};
+  const created=await fetch(`${base}/api/checkout`,{method:"POST",headers,body:JSON.stringify({addressId:2,checkoutKey:"123e4567-e89b-42d3-a456-426614174001",paymentMethod:"stripe_test"})});
+  assert.equal(created.status,201);
+  assert.deepEqual(await created.json(),{order_id:88,status:"pending_payment"});
+  const checkout=await fetch(`${base}/api/payments/checkout-session`,{method:"POST",headers,body:JSON.stringify({orderId:88})});
+  assert.equal(checkout.status,200);
+  assert.equal((await checkout.json()).checkoutUrl,"https://checkout.stripe.com/c/pay/cs_test_restore");
+  const stripeEvent={id:"evt_restore",type:"checkout.session.completed",livemode:false,data:{object:{id:"cs_test_restore",mode:"payment",livemode:false,payment_status:"paid",client_reference_id:"88",currency:"inr",amount_total:9900,metadata:{payment_session_id:paymentSessionId}}}};
+  const raw=Buffer.from(JSON.stringify(stripeEvent)); const timestamp=Math.floor(Date.now()/1000);
+  const signature=createHmac("sha256",env.STRIPE_WEBHOOK_SECRET).update(`${timestamp}.`).update(raw).digest("hex");
+  const webhook=await fetch(`${base}/api/webhooks/stripe`,{method:"POST",headers:{"stripe-signature":`t=${timestamp},v1=${signature}`},body:raw});
+  assert.equal(webhook.status,200);
+  assert.deepEqual(await webhook.json(),{received:true,processed:true});
+  const checkoutRpc=seen.find(x=>x.target.includes("/rpc/checkout_order"));
+  assert.equal(JSON.parse(checkoutRpc.options.body).p_payment_method,"stripe_test");
+  assert.ok(seen.some(x=>x.target.includes("/rpc/process_payment_session_event")));
 });
 
 test("COD checkout corrective migration treats jsonb_array_elements output as a JSONB value", async () => {
@@ -868,6 +921,13 @@ test("address reads and writes use owner-scoped compatibility RPCs, not delivery
   const checkoutRpc=seen.find(x=>x.url.includes("/rpc/checkout_order"));
   assert.equal(checkoutRpc.body.p_address_id,2);
   assert.equal(checkoutRpc.body.p_payment_method,"cod");
+  assert.equal((await checkout.json()).status,"placed");
+});
+
+test("database checkout preserves placed status for COD and pending_payment for Stripe", async () => {
+  const sql=await readFile(new URL("./supabase/migrations/202612050002_fix_checkout_line_record_alias.sql",import.meta.url),"utf8");
+  assert.match(sql,/case when p_payment_method='cod' then 'placed' else 'pending_payment' end/);
+  assert.match(sql,/if p_payment_method='stripe_test' then\s+insert into public\.payment_sessions/);
 });
 
 test("order cancellation and reorder remain authenticated and use compatibility functions", async (t) => {

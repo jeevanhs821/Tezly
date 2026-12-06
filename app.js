@@ -1,5 +1,5 @@
 import { categories as demoCategories, locations, products as demoProducts } from "./data.js";
-import { canCancel, createSession, priceCart, refundDecision, resolveLocation, rules, searchProducts, simulateOrder } from "./services.js";
+import { canCancel, priceCart, refundDecision, resolveLocation, rules, searchProducts, simulateOrder } from "./services.js";
 import { createCheckoutSubmission } from "./checkout-flow.mjs";
 import { escapeHtml as esc } from "./safe-html.mjs";
 
@@ -242,13 +242,12 @@ function showCheckout() {
   if (!state.location) { closePanel(); showLocation(); notify("Choose a delivery location first"); return; }
   if (!state.cart.length) { showCart(); notify("Your cart is empty"); return; }
   if (checkoutSubmission.resetForNextOrder()) pendingCheckoutKey = null;
-  if (!state.email) { showLogin("checkout"); notify("Log in to continue checkout"); return; }
-  if (backendActive && backendUser) { showRemoteCheckout(); return; }
-  const address = state.address?.line1 && state.address.line1 !== "Choose a delivery address at checkout" ? state.address : null;
-  const priced = priceCart(state.cart, products, { tip: state.tip, donate: state.donate });
-  const body = `<div class="step-label">01 · DELIVERY ADDRESS</div>${address ? `<label class="address-option"><input type="radio" name="address" checked><span><b>${esc(address.label)} · ${esc(address.line1)}</b><small>${esc(address.area || state.location.label)}</small></span></label>` : `<div class="cart-note">Add a demo delivery address to continue.</div>`}<form id="address-form"><input class="form-input" name="line1" placeholder="House / flat and street" minlength="3" required><select class="form-input" name="area">${locations.map((l) => `<option ${l === state.location.label ? "selected" : ""}>${esc(l)}</option>`).join("")}</select><button class="text-button">Save this address</button></form><div class="step-label">02 · PAYMENT METHOD</div><div>${["UPI", "Card", "Netbanking", "Cash"].map((m, i) => `<label class="payment-option"><input type="radio" name="payment" value="${m}" ${i === 0 ? "checked" : ""}><span><b style="font-size:11px">${m}</b><small class="muted">${m === "Cash" ? "Pay on delivery · simulated" : "Demo payment · no charge"}</small></span></label>`).join("")}</div><div class="summary-card"><div class="summary-row"><span>Items and fees</span><span>${money(priced.bill.itemsTotal + priced.bill.deliveryFee + priced.bill.handlingFee + priced.bill.smallCartFee + priced.bill.surgeFee)}</span></div><div class="summary-row total"><span>To pay</span><span>${money(priced.bill.grandTotal + (state.tip || 0) + (state.donate ? 1 : 0))}</span></div></div><p class="muted">Payment is simulated in this recreation. No payment details are collected.</p>`;
-  const footer = `<button class="primary-wide" id="place-order" ${!address ? "disabled" : ""}>Place demo order · ${money(priced.bill.grandTotal)}</button><button class="text-button" id="payment-decline">Simulate a declined payment</button>`;
-  panel("Checkout", body, { footer });
+  if (!backendActive) {
+    panel("Checkout", `<div class="cart-note">Secure checkout is temporarily unavailable because the Tezly backend is not connected. Your cart is unchanged. Please try again later.</div>`);
+    return;
+  }
+  if (!backendUser) { showLogin("checkout"); notify("Log in to continue checkout"); return; }
+  showRemoteCheckout();
 }
 async function showRemoteCheckout() {
   panel("Checkout", `<div class="empty-state">Checking your saved cart and delivery details…</div>`);
@@ -334,7 +333,7 @@ function assistantReply(text) {
     return p.lines.length ? `Your cart has ${p.lines.reduce((n, x) => n + x.qty, 0)} items: ${p.lines.map((x) => `${x.qty} × ${x.name}`).join(", ")}. The current total is ${money(p.bill.grandTotal)}.` : "Your cart is empty at the moment. Tell me what you’d like and I’ll look for it.";
   }
   if (/cancel|clear/.test(q) && /cart/.test(q)) { state.cart = []; save(); updateCartCount(); return "Your cart is empty now. You can start fresh whenever you like."; }
-  if (/checkout|pay|place.*order/.test(q)) return state.cart.length ? "I’ve opened checkout for you. You’ll review the address and complete the demo payment yourself." : "Your cart is empty. Let’s find a few things first.";
+  if (/checkout|pay|place.*order/.test(q)) return state.cart.length ? "I’ve opened secure checkout so you can confirm your address and choose an available payment method." : "Your cart is empty. Let’s find a few things first.";
   const namedAdd = q.match(/^(?:please\s+)?add\s+(.+)$/);
   if (namedAdd && !/^(these|them|it|that)\b/.test(namedAdd[1])) {
     if (!state.location) return "Choose a delivery location first so I can check what your store has.";
@@ -443,7 +442,6 @@ document.addEventListener("click", (e) => {
       .then((payment) => { window.location.assign(payment.checkoutUrl); })
       .catch((error) => notify(error.message)); return;
   }
-  if (t.id === "payment-decline") { notify("Demo payment declined. No order was placed; try another demo method."); return; }
   if (t.dataset.reorder) {
     const order = state.orders.find((o) => o.id === t.dataset.reorder);
     if (backendActive && backendUser && order) {
@@ -505,7 +503,8 @@ document.addEventListener("change", (e) => {
   if (e.target.name === "savedAddress" && e.target.closest("#saved-address-options")) {
     state.selectedAddressId = Number(e.target.value);
     state.address = savedAddresses.find((a) => a.id === state.selectedAddressId) || null;
-    const button = $("#place-order"); if (button) button.disabled = !state.address;
+    const matchesStore = state.address && Number(state.address.storeId) === Number(state.location?.storeId);
+    const button = $("#place-order"); if (button) button.disabled = !matchesStore;
   }
 });
 $("#sort-select").addEventListener("change", (e) => { sort = e.target.value; renderProducts(); });
@@ -551,8 +550,14 @@ document.addEventListener("submit", async (e) => {
 });
 
 async function placeOrder() {
-  if (backendActive && backendUser) {
+  if (!backendActive || !backendUser) {
+    notify("Secure checkout is unavailable. Your cart has not been submitted.");
+    return;
+  }
+  {
     if (!state.selectedAddressId) { notify("Save or select a delivery address first."); return; }
+    const selectedAddress = savedAddresses.find((address) => address.id === Number(state.selectedAddressId));
+    if (!selectedAddress || Number(selectedAddress.storeId) !== Number(state.location?.storeId)) { notify("Select a saved address that matches your delivery location."); return; }
     const payment = $("input[name=payment]:checked")?.value ?? "cod";
     if (payment === "stripe_test" && paymentProvider !== "stripe_test") { notify("Online payment is not configured. Choose cash on delivery."); return; }
     if (!pendingCheckoutKey) pendingCheckoutKey = crypto.randomUUID();
@@ -594,14 +599,6 @@ async function placeOrder() {
     } else if (historyHasOrder) notify("Order placed. Pay on delivery.");
     return;
   }
-  const payment = $("input[name=payment]:checked")?.value ?? "UPI";
-  const priced = priceCart(state.cart, products, { tip: state.tip, donate: state.donate });
-  const sessionResult = createSession({ address: state.address, lines: state.cart, catalogue: products, opts: { tip: state.tip, donate: state.donate } });
-  if (sessionResult.changed) { state.cart = sessionResult.priced.lines.map((l) => ({ id: l.id, qty: l.qty })); save(); showCart(); notify("Stock changed. Review your cart and try again."); return; }
-  state.session = sessionResult.session;
-  if (state.session.expiresAt < Date.now()) return notify("Your checkout session expired. Please try again.");
-  const order = { id: String(Date.now()).slice(-7), placedAt: Date.now(), location: state.location?.label, address: state.address, payment, bill: priced.bill, cancelled: false };
-  state.orders.push(order); state.cart = []; state.session = null; save(); closePanel(); updateCartCount(); renderProducts(); showOrders(order.id); startOrderRefresh(); notify("Your demo order is on its way to the store!");
 }
 function sendSupportMessage(text) {
   const clean = text.trim(); if (!clean) return;
