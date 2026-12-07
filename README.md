@@ -1,119 +1,283 @@
-# Tezly — Grocery delivery demo
+# 🛒 Tezly — Grocery Delivery Web App
 
-Tezly is a Blinkit-inspired grocery shopping application built for a workshop demonstration. It has a responsive storefront, product browsing, cart and checkout flows, order tracking, and a protected store-operations dashboard. The project is a separate recreation; the original reference project is not modified. Sample catalog and customer data are fictional.
+**Fresh picks. Fast delivery.**
 
-## Choose how to run it
+Tezly is a responsive, Blinkit-inspired grocery shopping application developed as part of the **NxtWave LevelX Hands-on AI Workshop**.
 
-Tezly has three related modes. Start with the browser demo; it needs no account, database, or payment-provider setup.
+It recreates a modern online grocery shopping experience with product discovery, cart management, checkout, online payment testing, order history, and delivery tracking.
 
-| Mode | What works | Data and payment behavior |
-| --- | --- | --- |
-| **Browser demo** | Storefront, search, category filtering, sorting, cart, location selection, checkout, order tracking, reorder, and deterministic assistants | Uses fictional data and browser-local state. Login uses a demo code; email is not sent. Payments are simulated and no charge is made. |
-| **Supabase-backed app** | Account-backed cart, saved addresses, catalog and stock, database-priced checkout, COD, order history, cancellation, and admin access | Requires a Supabase project and a database schema verified against the compatibility migrations. COD creates a real database order but does not process an online payment. |
-| **Stripe Sandbox** | Optional online payment and retry for an existing unpaid order | Runs on top of the Supabase-backed app. Uses Stripe test mode and a signed test webhook. It must not be treated as live payment processing. |
+The project was extended beyond the initial workshop recreation with a Supabase-backed application, Stripe Sandbox integration, and a protected store-operations dashboard.
 
-The server uses the Supabase-backed app only when its configuration is present and `/api/health` reports the database as available. Otherwise, the storefront falls back to browser demo mode.
+> Tezly is an independent educational recreation inspired by existing grocery delivery applications. It is not affiliated with Blinkit. Sample catalog and customer data are fictional.
 
-## Features
+## 🚀 Live Demo
 
-- Responsive grocery storefront with category cards, product search, category filters, and price sorting.
-- Product price, discount, and stock indicators, plus empty-result and unavailable-item messages.
-- Cart quantity controls and a bill with delivery, handling, small-cart, tip, and donation items where applicable.
-- Delivery-area selection, saved account addresses in backend mode, and current-location pin controls.
-- Demo checkout and simulated payment in browser demo mode; COD checkout in Supabase mode.
-- Optional Stripe Sandbox Checkout, payment confirmation by verified webhook, and retry from an existing unpaid order.
-- Customer order history, status timeline, cancellation safeguards, and reorder.
-- Protected admin dashboard for summary, catalog, categories, stores, orders, inventory, and support tickets.
-- Local deterministic shopping/support assistants. They do not call an LLM service.
+- **Live Application:** https://tezly.vercel.app
+- **GitHub Repository:** https://github.com/jeevanhs821/Tezly
+- **Deployment Platform:** Vercel
+- **Backend and Database:** Supabase
+- **Online Payment Testing:** Stripe Test Mode
 
-## Requirements and local browser demo
+## ✨ Features
 
-- **Node.js 20 or newer**. Check with `node -v` and `npm -v` in PowerShell.
-- No npm packages are required by the application; it uses Node's built-in modules.
+### 🛍️ Grocery Shopping
+- Responsive storefront for desktop and mobile devices
+- Product browsing with category cards
+- Product search and category filtering
+- Price sorting and product availability indicators
+- Product pricing, discounts, and quantity controls
+- Cart management with live quantity updates
 
-Open PowerShell in this project folder and start the server:
+### 🧾 Shopping Cart and Checkout
+- Itemized shopping bill
+- Delivery, handling, and small-cart fees
+- Optional tip and donation
+- Delivery-area selection
+- Saved delivery addresses in backend mode
+- Server-backed checkout and database-priced orders
+
+### 💳 Payment Integration
+- Cash on Delivery support in Supabase mode
+- Optional Stripe Sandbox Checkout
+- Test-mode online payment flow
+- Payment confirmation through signed webhook events
+- Retry support for eligible unpaid orders
+
+**Important:** Stripe is configured for testing only. No live payment processing is enabled, and test transactions do not represent real-money payments.
+
+### 📦 Orders and Delivery Tracking
+- Customer order history
+- Order details and status timeline
+- Order cancellation safeguards
+- Reorder functionality
+- Payment and fulfillment status handling
+
+### 🔐 Store Operations Dashboard
+- Protected admin dashboard
+- Catalog and category management views
+- Store and inventory information
+- Order and support-ticket overview
+- Selected inventory and catalog updates
+
+Admin access is enforced by the backend API using an authorized user allowlist.
+
+### 🤖 Shopping and Support Assistants
+- Deterministic shopping assistance
+- Local support and shopping guidance
+- No external LLM service required for the current assistant implementation
+
+## 🧰 Technology Stack
+
+| Technology | Purpose |
+|---|---|
+| HTML | Application structure |
+| CSS | Responsive styling and layout |
+| JavaScript | Storefront interactions and client-side logic |
+| Node.js | Local server and API |
+| Supabase | Authentication, database, catalog, orders, and inventory |
+| Stripe Sandbox | Test-mode online checkout |
+| Vercel | Live application deployment |
+| GitHub | Source code and version control |
+
+## 🖥️ Application Modes
+
+Tezly supports three related modes.
+
+| Mode | Features | Data and Payments |
+|---|---|---|
+| Browser Demo | Browsing, search, filters, cart, checkout, order tracking, and reorder | Fictional data and browser-local state; payments are simulated |
+| Supabase-Backed App | Account-backed cart, addresses, catalog, stock, checkout, COD, order history, and admin access | Database-backed application workflows |
+| Stripe Sandbox | Online payment testing and eligible payment retries | Stripe Test Mode with signed webhook confirmation |
+
+The deployed application is configured for **Supabase mode with Stripe Test Mode**.
+
+The browser demo remains available for local demonstrations without database or payment-provider setup.
+
+## 📋 Requirements
+
+- Node.js 20 or newer
+- npm
+- Git (optional, for cloning the repository)
+
+The application uses Node.js built-in modules and does not require additional npm packages for the basic local demo.
+
+## ⚙️ Run Locally
+
+### 1. Clone the repository
+
+```powershell
+git clone https://github.com/jeevanhs821/Tezly.git
+```
+
+### 2. Open the project folder
+
+```powershell
+cd Tezly
+```
+
+### 3. Start the application
 
 ```powershell
 npm run dev
 ```
 
-Open <http://127.0.0.1:4174>. Leave the terminal running while you use the site. Press **Ctrl+C** in that terminal to stop it. The server binds to `127.0.0.1` for local development. An optional `PORT` environment variable changes the local port.
+### 4. Open the website
 
-No Supabase or Stripe configuration is needed for the browser demo. Open Account, enter an email, and use demo code **123456**. This is a local demonstration flow; no email is sent. The demo's catalog, cart, login, orders, and simulated payment are not records in Supabase or Stripe.
+Visit:
 
-## Beginner-friendly demo walkthrough
+http://127.0.0.1:4174
 
-1. **Open the homepage.** Point out the Tezly branding, delivery-area selector, category cards, featured products, and responsive layout.
-2. **Choose an area.** Select a sample Hyderabad area. In browser demo mode this is a demonstration choice; it does not prove real delivery coverage.
-3. **Search and browse.** Search for a product such as “milk”, choose a category card, and try a price sort. Use **See everything** to clear filters and return to the full catalog.
-4. **Build a cart.** Add products, increase or decrease quantities, and open the cart to review item prices, discounts, fees, tip, donation, and total.
-5. **Continue to checkout.** In browser demo mode, sign in with the demo code if prompted and enter a sample delivery address. Review the simulated payment choices. In Supabase mode, use a saved address and choose COD for a non-Stripe walkthrough.
-6. **Place a demo order or test payment.** In browser demo mode, place a simulated order; no money moves. If Stripe Sandbox has already been configured and verified, choose its online option and use Stripe's test flow. Do not enter real card details or use live Stripe keys.
-7. **Show order history and tracking.** Open Account → **View my orders**, or use the Orders item in the mobile navigation. Open an order to show its status and tracking timeline. In backend mode, test retry only on an existing unpaid order and only in Stripe test mode.
-8. **Show admin if prepared.** Open <http://127.0.0.1:4174/admin.html>. This page requires Supabase backend mode and a signed-in user ID included in `ADMIN_USER_IDS`. Browser demo mode does not grant admin access. Some operations are intentionally read-only or disabled; see [Admin dashboard scope](#admin-dashboard-scope).
+Keep the terminal running while using the application.
 
-## Supabase-backed setup (optional)
+To stop the server, press `Ctrl + C` in the terminal.
 
-The browser demo does not need these steps. Use a separate development Supabase project for backend testing.
+## 🧪 Browser Demo Walkthrough
 
-1. Create or select a Supabase project. Copy `.env.example` to `.env` in the project root, then fill the needed values there. Never paste secret values into source files, workshop slides, screenshots, or chat.
-2. Set `SUPABASE_URL` and `SUPABASE_ANON_KEY`. The server also accepts `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` as server-side aliases. These are read by Node; do not add service credentials to browser code.
-3. Keep `SUPABASE_SERVICE_ROLE_KEY` server-side. It is required for protected admin data and server-side payment/webhook operations. Add the trusted Supabase Auth user UUIDs to `ADMIN_USER_IDS` as a comma-separated allowlist. The app checks this allowlist; it does not rely on a `profiles.role` column.
-4. **Before applying SQL**, compare the existing database schema and migration history with the assumptions in `supabase/migrations/202612040001_cart_checkout_compat.sql` and its follow-up migrations. Have the database owner review the exact plan. Do not blindly apply migrations to an existing database.
-5. Do **not** apply the legacy `202612030001_schema.sql`, `202612030002_security_and_workflows.sql`, or `supabase/seed.sql` to an existing Tezly database. They target a different schema and can create or change unrelated structures/data.
-6. Start or restart the server with `npm run dev`, then open <http://127.0.0.1:4174/api/health>. The backend is ready only when the response reports `database: available`. If configuration or the database is unavailable, the storefront uses the browser demo instead.
-7. Supabase Auth email-confirmation behavior is controlled in the project's Auth settings. Account-backed features require a user who can sign in.
+1. Open the homepage and explore the Tezly storefront.
+2. Select a sample delivery area.
+3. Search for a grocery product such as milk.
+4. Browse categories and try price sorting.
+5. Add products to the cart and adjust quantities.
+6. Review item prices, fees, and the final bill.
+7. Continue to checkout and use the demo login flow if prompted.
+8. Place a simulated demo order.
+9. Open Account → View My Orders.
+10. Explore the order details and tracking timeline.
 
-The application expects compatible `stores`, `products`, `categories`, `variants`, `inventory`, `addresses`, `orders`, `order_lines`, `order_events`, and `payment_sessions` structures. Checkout pricing and stock reservation are handled by database functions, not by trusting prices from the browser. The migration files are not applied automatically, and the app's mock-based tests do not validate a hosted schema.
+The browser demo uses fictional data and browser-local state. Demo login does not send email, and simulated payments do not create real financial transactions.
 
-## Stripe Sandbox setup (optional)
+## 🗄️ Supabase Backend Setup
 
-Stripe Sandbox is available only with the Supabase-backed app and server configuration. In `.env`, configure:
+The Supabase-backed application requires a compatible database schema and server-side configuration.
 
-- `STRIPE_SECRET_KEY` with a **test-mode** secret key (`sk_test_...`).
-- `STRIPE_WEBHOOK_SECRET` with the signing secret for the **test** webhook endpoint.
-- `SUPABASE_SERVICE_ROLE_KEY` on the server so the verified webhook can update payment state.
-- `APP_ORIGIN` if the app's public origin differs from the local default.
+1. Create or select a Supabase project.
+2. Copy `.env.example` to `.env`.
+3. Configure the required Supabase URL and publishable/anonymous key.
+4. Configure the service-role credential only on the server when required.
+5. Review the database schema and migration history before applying SQL.
+6. Start the Node.js server.
+7. Check the health endpoint:
 
-Configure the test webhook route as `/api/webhooks/stripe`; for local Stripe CLI forwarding, the destination is `http://127.0.0.1:4174/api/webhooks/stripe`. Restart the Node server after changing environment configuration. The app rejects live Stripe keys/events. A return from Stripe is not itself proof of payment; the verified webhook confirms payment. No Stripe Sandbox setup is needed for a browser-demo presentation.
+```text
+http://127.0.0.1:4174/api/health
+```
 
-## Admin dashboard scope
+The backend is available only when the health response confirms that the database is available.
 
-The dashboard is at <http://127.0.0.1:4174/admin.html>. The HTML page can load, but every `/api/admin/*` data route checks authentication and the server-side `ADMIN_USER_IDS` allowlist before using the service-role key.
+### Database Notes
 
-Current operations include reading summary/catalog/category/store/order/ticket data and selected product, variant, category, and inventory updates. The following are intentionally unavailable until the live schema and safe transactional workflows are confirmed:
+The application expects compatible structures for:
 
-- Product creation.
-- Store creation/editing and delivery-zone management.
-- Order status updates.
-- Support-ticket status updates.
-- Category visibility controls (the existing schema has no confirmed `active` field).
+- Stores
+- Products
+- Categories
+- Variants
+- Inventory
+- Addresses
+- Orders
+- Order lines
+- Order events
+- Payment sessions
 
-The dashboard's order and ticket lists and summary queries have fixed row limits; large operational datasets would need pagination or database-side aggregates.
+Checkout pricing and inventory reservation are handled by database functions rather than trusting prices supplied by the browser.
 
-## Architecture
+**Do not blindly apply legacy migrations or seed files to an existing database.** Review the schema and migration assumptions first.
 
-| Area | Files | Responsibility |
-| --- | --- | --- |
-| Storefront | `index.html`, `styles.css`, `app.js` | Page structure, responsive styling, browsing, panels, cart, checkout UI, and order views. |
-| Demo domain | `data.js`, `services.js`, `checkout-flow.mjs`, `safe-html.mjs` | Fictional catalog and rules, checkout duplicate suppression, and HTML escaping. |
-| Local server/API | `server.mjs`, `api.mjs`, `supabase-http.mjs` | Local static-file allowlist, security headers, authentication, validation, server-side database calls, and test-mode payment/webhook routes. |
-| Admin | `admin.html`, `admin.css`, `admin.js` | Protected operations dashboard; authorization is enforced by the API, not just the page. |
-| Database | `supabase/migrations/`, `supabase/seed.sql` | Schema, row-level security, checkout/order/payment functions, and demo catalog seed. Review migration assumptions before using an existing database. |
-| Cleanup utility | `scripts/release-abandoned-orders.mjs` and migration `202612070001_safe_abandoned_order_inventory_release.sql` | Optional one-shot abandoned Stripe-order inventory cleanup. It is separate from normal demo startup and requires migration review first. |
-| Tests | `*.test.js` | Node test-runner checks for deterministic business logic, mocked API behavior, and static/security contracts. They are not live Supabase, Stripe, or PostgreSQL integration tests. |
+## 💳 Stripe Sandbox Setup
 
-Typical backend order flow: browser → Node API → owner-scoped Supabase function → order/payment rows. Stripe Sandbox redirects to Checkout and sends a signed event to the Node webhook route; the database function performs the guarded payment-state transition.
+Stripe Sandbox is optional and requires the Supabase-backed application.
 
-## Tests and syntax checks
+Configure the following environment variables on the server:
 
-Run the regression suite from the project folder:
+```env
+STRIPE_SECRET_KEY=sk_test_...
+STRIPE_WEBHOOK_SECRET=whsec_...
+SUPABASE_SERVICE_ROLE_KEY=your_server_side_key
+APP_ORIGIN=https://your-deployed-app.example
+```
+
+Configure the Stripe test webhook endpoint:
+
+```text
+/api/webhooks/stripe
+```
+
+The payment workflow uses Stripe Checkout in test mode and a verified webhook to confirm payment status.
+
+A successful redirect from Stripe alone is not proof of payment. The webhook is responsible for confirming the payment state.
+
+**Never use live Stripe credentials or real card details for workshop testing. Never expose service-role keys, webhook secrets, or other credentials in GitHub, screenshots, or public documentation.**
+
+## 🏗️ Project Structure
+
+| File / Directory | Responsibility |
+|---|---|
+| `index.html` | Storefront page structure |
+| `styles.css` | Responsive styling |
+| `app.js` | Storefront, cart, checkout UI, and order views |
+| `data.js` | Demo catalog and sample data |
+| `services.js` | Demo application services |
+| `server.mjs` | Local server and static-file handling |
+| `api.mjs` | API routes, backend workflows, and payment integration |
+| `supabase-http.mjs` | Server-side Supabase communication |
+| `admin.html` | Store operations dashboard |
+| `admin.css` | Admin dashboard styling |
+| `admin.js` | Admin dashboard interactions |
+| `supabase/migrations/` | Database schema and workflow migrations |
+| `supabase/seed.sql` | Sample database seed |
+| `scripts/` | Supporting maintenance utilities |
+| `*.test.js` | Automated tests |
+
+## 🔄 Architecture
+
+Typical backend checkout flow:
+
+```text
+Customer
+   |
+   v
+Tezly Storefront
+   |
+   v
+Node.js API
+   |
+   v
+Supabase Database
+   |
+   v
+Order and Payment Records
+```
+
+Stripe Sandbox payment flow:
+
+```text
+Customer Checkout
+       |
+       v
+Tezly Backend
+       |
+       v
+Stripe Test Checkout
+       |
+       v
+Signed Stripe Webhook
+       |
+       v
+Payment Confirmation
+       |
+       v
+Supabase Order Status
+```
+
+## 🧪 Tests
+
+Run the automated regression suite:
 
 ```powershell
 npm test
 ```
 
-Useful JavaScript syntax checks include:
+Useful syntax checks:
 
 ```powershell
 node --check app.js
@@ -123,44 +287,36 @@ node --check server.mjs
 node --check scripts/release-abandoned-orders.mjs
 ```
 
-The tests use local mocks and do not establish that remote Supabase schema, Auth, RLS, Stripe webhooks, or PostgreSQL locking work. Use a disposable, isolated database for SQL integration testing before any backend deployment.
+The automated tests primarily use local mocks and application-level checks. They do not independently prove that every hosted Supabase, PostgreSQL, authentication, inventory-locking, or Stripe workflow is production-ready.
 
-## Abandoned unpaid Stripe orders
+## ⚠️ Known Limitations
 
-The one-shot cleanup utility is **not part of the workshop walkthrough**. Its default mode is dry-run, but it still reads Supabase rows and retrieves Stripe test sessions. Do not run it against services unless that operation is explicitly planned and approved.
+- Browser demo data and payments are simulated.
+- Stripe integration is restricted to test mode.
+- Delivery-area selection does not independently guarantee actual delivery coverage.
+- Product artwork is emoji-based rather than a full product photography catalog.
+- Shopping and support assistants are deterministic, not connected to a live LLM.
+- Some admin mutations remain disabled until database schema and safe workflows are fully verified.
+- Hosted backend and database behavior may require further integration testing before production use.
+- This project is an educational workshop recreation and is not a production-ready commercial delivery platform.
 
-The cleanup migration `202612070001_safe_abandoned_order_inventory_release.sql` is not applied automatically. Do not apply it or schedule the worker until the current database schema and migration history have been verified, the SQL has been tested against an isolated PostgreSQL database, and the database owner has reviewed the rollout. A released order is cancelled and cannot be retried; a later purchase uses a new order.
+## 📸 Suggested Demo Screenshots
 
-## Known limitations and demo-only behavior
+1. Homepage and grocery product grid
+2. Product search and category filtering
+3. Shopping cart and bill summary
+4. Checkout and payment options
+5. Order history and tracking timeline
+6. Admin dashboard overview
 
-- Browser demo login, catalog, cart, orders, assistants, and payments are local simulations; they do not create Supabase records or move money.
-- Storefront product artwork is emoji-based rather than a catalog photo library.
-- Local assistant behavior is deterministic; Gemini/LLM integration is deferred.
-- Delivery-area selection is not backed by geographic coverage validation. Do not present an area choice as a guaranteed delivery promise.
-- Stripe is test mode only. There is no live payment processing.
-- Admin and backend operations depend on a verified schema and environment configuration. Some admin mutations are disabled as described above.
-- Abandoned unpaid online orders may hold reserved inventory until safely cancelled or the separately reviewed cleanup process is available.
-- There is no verified production deployment, live migration, or isolated PostgreSQL integration report included with this workshop project.
+Use fictional customer data and hide private details, credentials, tokens, and payment identifiers before sharing screenshots.
 
-## Workshop submission checklist
+## 🎓 Workshop Project
 
-- [ ] Start the app from this project folder and confirm the local URL loads.
-- [ ] Demonstrate the browser demo separately from any configured Supabase or Stripe Sandbox session.
-- [ ] Walk through search, category filtering, cart totals, checkout, order history, and tracking.
-- [ ] If showing admin, use a prepared allowlisted test account and explain the disabled operations.
-- [ ] Label simulated payments and Stripe Sandbox clearly; never use or display live payment credentials.
-- [ ] Use fictional customer data in the walkthrough and screenshots.
-- [ ] Include a short README/architecture explanation and list the known database and delivery-zone limitations.
-- [ ] Keep `.env`, keys, tokens, customer email/address details, and Stripe session identifiers out of submitted screenshots and recordings.
+Built and extended as part of the **NxtWave LevelX Hands-on AI Workshop**.
 
-### Recommended screenshots
+The project demonstrates hands-on learning in frontend development, backend integration, database-backed checkout, deployment, payment testing, debugging, and application workflow recreation.
 
-1. Desktop homepage showing Tezly branding, delivery selector, category cards, and product grid.
-2. Mobile homepage showing responsive navigation and product cards.
-3. Search results or a selected category with sorting visible.
-4. Cart with item quantities and the fee/total summary.
-5. Checkout showing the selected address and clearly labeled demo, COD, or Stripe Sandbox option.
-6. Order history with an order's tracking timeline.
-7. Admin dashboard overview from an authorized test account, with fictional data and no personal details.
+---
 
-Capture the browser viewport cleanly, avoid developer tools that show tokens or network headers, and redact any private information before sharing.
+**Tezly — Your everyday grocery shopping experience, reimagined.**
